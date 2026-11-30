@@ -8,9 +8,13 @@
     "preflight": "bin/preflight.mjs"
   },
   "exports": {
+    "./check": "./src/check.mjs",
+    "./churn": "./src/churn.mjs",
+    "./config": "./src/config.mjs",
     "./digest": "./src/digest.mjs",
-    "./validate": "./src/validate.mjs",
-    "./config": "./src/config.mjs"
+    "./drift": "./src/drift.mjs",
+    "./log": "./src/log.mjs",
+    "./validate": "./src/validate.mjs"
   },
   "files": [
     "bin/",
