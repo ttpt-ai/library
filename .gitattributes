@@ -1,0 +1,2 @@
+# Documents are digested; keep their bytes stable across platforms.
+* text=auto eol=lf
