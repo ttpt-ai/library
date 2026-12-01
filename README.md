@@ -36,12 +36,43 @@ A document is normalised before hashing, so trivial edits do not change its ID. 
 
 Stored files hold the canonical bytes, so plain `sha256sum` verifies them. An independent implementation must follow these steps exactly, or it will compute different IDs.
 
+## The tool
+
+`bin/ttpt.mjs`, Node 20 or later, no dependencies.
+
+```
+ttpt add <file>...                    store documents locally, print their IDs
+ttpt get <id> [--hint <url>]          print a document (local store, then libraries)
+ttpt clause <id>#<anchor>             print one clause, for quoting exactly
+ttpt refs <id>                        list the documents a document names
+ttpt path <id>#<anchor>               the clause, then every clause it rests on
+ttpt cite <id>#<anchor> <stance> <quote> <changed> --instead <alternative>
+ttpt publish <dir> [<id>...]          copy stored documents into a library directory
+ttpt build <sources> [--out <dir>]    build documents that reference each other
+ttpt verify                           check every file in the local store
+ttpt locations                        where get looks, in order
+```
+
+`get` looks in the local store (`~/.ttpt/store`), then a hint, then `~/.ttpt/locations` (one URL prefix or directory per line), then the TXT record at `_ttpt.ttpt.ai`, then the built-in defaults. Every copy is checked against its hash before it is used, and saved locally.
+
+**Clauses.** A clause is marked with an HTML comment, invisible when rendered: `<!-- a:name -->`. On a line of its own it marks the text up to the next marker or heading; at the end of a line it marks that line.
+
+**References.** A document names another by its full ID. A reference definition labels it, and derivation lines say which clauses rest on which:
+
+```
+[upper]: ttpt:sha256:<hex>
+
+- p.4 ← [upper]#decline, [upper]#channel — why these support it
+```
+
+**Citations.** `ttpt cite` refuses unless the anchor exists, the quote is in the clause, and the citation says what changed and what you would have done instead. Stances: `followed`, `blocked`, `redirected`, `disputed`.
+
 ## Layout
 
 | Path | What |
 | --- | --- |
 | `store/` | The documents |
-| `src/` | Canonical form and IDs; the `ttpt` tool is being built here |
+| `bin/ttpt.mjs`, `src/` | The `ttpt` tool |
 | `scripts/check-store.mjs` | The store check CI runs |
 | `preflight/` | An optional checker for task declarations |
 | `site/` | The page at library.ttpt.ai |

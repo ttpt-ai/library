@@ -5,10 +5,18 @@
   "description": "Store, fetch and cite text documents by the SHA-256 of their content.",
   "type": "module",
   "bin": {
+    "ttpt": "bin/ttpt.mjs",
     "preflight": "preflight/bin/preflight.mjs"
   },
   "exports": {
+    "./anchors": "./src/anchors.mjs",
+    "./build": "./src/build.mjs",
+    "./cite": "./src/cite.mjs",
     "./digest": "./src/digest.mjs",
+    "./locate": "./src/locate.mjs",
+    "./publish": "./src/publish.mjs",
+    "./refs": "./src/refs.mjs",
+    "./store": "./src/store.mjs",
     "./preflight/check": "./preflight/src/check.mjs",
     "./preflight/churn": "./preflight/src/churn.mjs",
     "./preflight/config": "./preflight/src/config.mjs",
@@ -17,6 +25,7 @@
     "./preflight/validate": "./preflight/src/validate.mjs"
   },
   "files": [
+    "bin/",
     "src/",
     "preflight/bin/",
     "preflight/src/"
