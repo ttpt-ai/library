@@ -1,30 +1,29 @@
 {
-  "name": "agent-preflight",
+  "name": "ttpt",
   "version": "0.0.0",
   "private": true,
-  "description": "Checks that an agent has declared its task specification before work begins, and records drift and repeated failures.",
+  "description": "Store, fetch and cite text documents by the SHA-256 of their content.",
   "type": "module",
   "bin": {
-    "preflight": "bin/preflight.mjs"
+    "preflight": "preflight/bin/preflight.mjs"
   },
   "exports": {
-    "./check": "./src/check.mjs",
-    "./churn": "./src/churn.mjs",
-    "./config": "./src/config.mjs",
     "./digest": "./src/digest.mjs",
-    "./drift": "./src/drift.mjs",
-    "./log": "./src/log.mjs",
-    "./validate": "./src/validate.mjs"
+    "./preflight/check": "./preflight/src/check.mjs",
+    "./preflight/churn": "./preflight/src/churn.mjs",
+    "./preflight/config": "./preflight/src/config.mjs",
+    "./preflight/drift": "./preflight/src/drift.mjs",
+    "./preflight/log": "./preflight/src/log.mjs",
+    "./preflight/validate": "./preflight/src/validate.mjs"
   },
   "files": [
-    "bin/",
     "src/",
-    "schema/",
-    "docs/",
-    "snippet/"
+    "preflight/bin/",
+    "preflight/src/"
   ],
   "scripts": {
-    "test": "node --test \"test/*.test.mjs\""
+    "test": "node --test \"test/*.test.mjs\" \"preflight/test/*.test.mjs\"",
+    "check-store": "node scripts/check-store.mjs store"
   },
   "engines": {
     "node": ">=20"

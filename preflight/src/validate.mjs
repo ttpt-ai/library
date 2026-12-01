@@ -3,7 +3,7 @@
 // A missing or substantively empty field is a refusal, not a warning.
 // Advisories never block.
 
-import { DIGEST_PATTERN } from './digest.mjs';
+import { DIGEST_PATTERN } from '../../src/digest.mjs';
 
 // horizon.fixed_by — the agent may not set its own evaluation window
 export const SELF_FIXED = /^(me|self|agent|i|myself|this agent)$/i;

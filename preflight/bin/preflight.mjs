@@ -10,7 +10,7 @@ import { check, amend } from '../src/check.mjs';
 import { attempt, UsageError, DEFAULT_THRESHOLD } from '../src/churn.mjs';
 import { auditDir, read } from '../src/log.mjs';
 import { loadConfig } from '../src/config.mjs';
-import { digestFile } from '../src/digest.mjs';
+import { digestFile } from '../../src/digest.mjs';
 
 const USAGE = `usage:
   preflight check <spec.json | ->        validate and record a declaration
