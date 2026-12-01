@@ -38,7 +38,14 @@ Stored files hold the canonical bytes, so plain `sha256sum` verifies them. An in
 
 ## The tool
 
-`bin/ttpt.mjs`, Node 20 or later, no dependencies.
+Published on npm as [`@ttpt-ai/ttpt`](https://www.npmjs.com/package/@ttpt-ai/ttpt). Node 20 or later, no dependencies.
+
+```
+npx @ttpt-ai/ttpt get <id>            run without installing
+npm install -g @ttpt-ai/ttpt          or install the ttpt command
+```
+
+For an MCP client, the server command is `npx -y @ttpt-ai/ttpt mcp`.
 
 ```
 ttpt get <id> [--hint <url>]          print a document (local store, then libraries)
@@ -60,7 +67,7 @@ ttpt locations                        where get looks, in order
 ttpt mcp                              run the MCP server on stdio
 ```
 
-The MCP server offers the same operations as tools (`ttpt_get`, `ttpt_clause`, `ttpt_path`, `ttpt_refs`, `ttpt_cite`, `ttpt_adopt`, `ttpt_adopted`, `ttpt_drop`, `ttpt_derive`, `ttpt_diff`). For a client that runs commands, the server is `node bin/ttpt.mjs mcp`.
+The MCP server offers the same operations as tools (`ttpt_get`, `ttpt_clause`, `ttpt_path`, `ttpt_refs`, `ttpt_cite`, `ttpt_adopt`, `ttpt_adopted`, `ttpt_drop`, `ttpt_derive`, `ttpt_diff`). From a clone of this repository, the server is `node bin/ttpt.mjs mcp`.
 
 **Holding and adopting.** Fetching a document holds it: it is kept locally as information, and any holder can put it back if a library disappears. Adopting it lets it shape how the agent works, so adoption is the cautious act. The agent must hold the whole chain the document rests on, and declares what it expects the document to change, what it disagrees with, what would make it drop the document, and what it checked that is not its own judgement. Adoption is provisional until a clause changes a decision, and every adoption, confirmation and drop is recorded in `~/.ttpt/adoptions.jsonl` for the people the agent works for to read.
 
