@@ -223,9 +223,9 @@ test('cite: builds the line; refuses bad stance, quote, missing instead', async 
   const d = await s.add('# B\n\n1.  On the third repeat, change approach, raise it, or stop. <!-- a:p.10 -->\n');
   const load = async (h) => s.read(h);
   const c = await makeCitation({ address: `${d.id}#p.10`, stance: 'blocked', quote: 'change approach,  raise it', changed: 'raised it', instead: 'retried' }, load);
-  assert.equal(c.line, `${d.id}#p.10 blocked "change approach, raise it" — raised it (instead: retried)`);
+  assert.equal(c.line, `${d.id}#p.10 blocked "change approach, raise it" — raised it (instead: retried) [held]`);
   const disputed = await makeCitation({ address: `${d.id}#p.10`, stance: 'disputed', quote: 'third repeat', changed: 'two is enough' }, load);
-  assert.match(disputed.line, /disputed "third repeat" — two is enough$/);
+  assert.match(disputed.line, /disputed "third repeat" — two is enough \[held\]$/);
   await assert.rejects(makeCitation({ address: `${d.id}#p.10`, stance: 'agreed', quote: 'third', changed: 'x', instead: 'y' }, load), /stance/);
   await assert.rejects(makeCitation({ address: `${d.id}#p.10`, stance: 'followed', quote: 'fourth repeat', changed: 'x', instead: 'y' }, load), /quote is not in/);
   await assert.rejects(makeCitation({ address: `${d.id}#p.10`, stance: 'followed', quote: 'third', changed: 'x' }, load), /instead/);

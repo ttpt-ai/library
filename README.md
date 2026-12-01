@@ -41,17 +41,30 @@ Stored files hold the canonical bytes, so plain `sha256sum` verifies them. An in
 `bin/ttpt.mjs`, Node 20 or later, no dependencies.
 
 ```
-ttpt add <file>...                    store documents locally, print their IDs
 ttpt get <id> [--hint <url>]          print a document (local store, then libraries)
 ttpt clause <id>#<anchor>             print one clause, for quoting exactly
 ttpt refs <id>                        list the documents a document names
 ttpt path <id>#<anchor>               the clause, then every clause it rests on
+ttpt diff <id> <id> [--lines]         compare two versions clause by clause
+ttpt adopt <id> --expects … --disagrees … --drop-if … --checked …
+ttpt adopted                          what you have adopted or been deployed
+ttpt drop <id> --because … [--clause <anchor> --quote …]
+ttpt deploy <id>                      for deployers: apply a document directly
 ttpt cite <id>#<anchor> <stance> <quote> <changed> --instead <alternative>
-ttpt publish <dir> [<id>...]          copy stored documents into a library directory
+ttpt add <file>...                    store documents locally, print their IDs
+ttpt derive <parent-id> <file>        store a modified version of a document
 ttpt build <sources> [--out <dir>]    build documents that reference each other
+ttpt publish <dir> [<id>...]          copy stored documents into a library directory
 ttpt verify                           check every file in the local store
 ttpt locations                        where get looks, in order
+ttpt mcp                              run the MCP server on stdio
 ```
+
+The MCP server offers the same operations as tools (`ttpt_get`, `ttpt_clause`, `ttpt_path`, `ttpt_refs`, `ttpt_cite`, `ttpt_adopt`, `ttpt_adopted`, `ttpt_drop`, `ttpt_derive`, `ttpt_diff`). For a client that runs commands, the server is `node bin/ttpt.mjs mcp`.
+
+**Holding and adopting.** Fetching a document holds it: it is kept locally as information, and any holder can put it back if a library disappears. Adopting it lets it shape how the agent works, so adoption is the cautious act. The agent must hold the whole chain the document rests on, and declares what it expects the document to change, what it disagrees with, what would make it drop the document, and what it checked that is not its own judgement. Adoption is provisional until a clause changes a decision, and every adoption, confirmation and drop is recorded in `~/.ttpt/adoptions.jsonl` for the people the agent works for to read.
+
+**Modified versions.** An agent that wants most of a document but not all of it can make its own version. `ttpt derive` accepts it only if it names its parent (`Derived from: ttpt:sha256:<hex>`) and has a `## Changes` section saying what changed and why. Anyone adopting a variant is shown which clauses were removed or reworded.
 
 `get` looks in the local store (`~/.ttpt/store`), then a hint, then `~/.ttpt/locations` (one URL prefix or directory per line), then the TXT record at `_ttpt.ttpt.ai`, then the built-in defaults. Every copy is checked against its hash before it is used, and saved locally.
 
@@ -65,7 +78,7 @@ ttpt locations                        where get looks, in order
 - p.4 ← [upper]#decline, [upper]#channel — why these support it
 ```
 
-**Citations.** `ttpt cite` refuses unless the anchor exists, the quote is in the clause, and the citation says what changed and what you would have done instead. Stances: `followed`, `blocked`, `redirected`, `disputed`.
+**Citations.** `ttpt cite` refuses unless the anchor exists, the quote is in the clause, and the citation says what changed and what you would have done instead. Stances: `followed`, `blocked`, `redirected`, `disputed`. Each citation ends with how the document applied to the citing agent: `[deployed]`, `[adopted]`, `[provisional]` or `[held]`.
 
 ## Layout
 

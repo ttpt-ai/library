@@ -1,11 +1,14 @@
 // Citations: one line of plain text recording that a clause changed what an agent did.
 //
-//   ttpt:sha256:<hex>#<anchor> <stance> "<quote>" — <what changed> (instead: <alternative>)
+//   ttpt:sha256:<hex>#<anchor> <stance> "<quote>" — <what changed> (instead: <alternative>) [<status>]
+//
+// status is how the document applied to the citing agent: deployed, adopted,
+// provisional (adopted, not yet confirmed by use) or held (read as information).
 //
 // Refused unless the anchor exists, the quote is in the clause, the stance is
 // known, "what changed" is given, and (except for disputed) so is "instead".
 
-import { appendFile, mkdir } from 'node:fs/promises';
+import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { parseAnchors, plain } from './anchors.mjs';
 import { parseAddress } from './refs.mjs';
@@ -24,7 +27,10 @@ const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
  * Check a citation and build its line.
  * @param {(hex: string) => Promise<string>} load
  */
-export async function makeCitation({ address, stance, quote, changed, instead }, load) {
+export const STATUSES = Object.freeze(['deployed', 'adopted', 'provisional', 'held']);
+
+export async function makeCitation({ address, stance, quote, changed, instead }, load, status = 'held') {
+  if (!STATUSES.includes(status)) throw new TtptError(`unknown status ${status}`);
   const problems = [];
   const { hex, anchor } = parseAddress(address);
   if (!Object.hasOwn(STANCES, stance)) problems.push(`stance must be one of ${Object.keys(STANCES).join(', ')}`);
@@ -42,8 +48,26 @@ export async function makeCitation({ address, stance, quote, changed, instead },
   else if (quote && !clause.text.includes(plain(quote))) problems.push(`the quote is not in ${anchor}; fetch the clause and quote it exactly`);
 
   if (problems.length) throw new TtptError(`citation refused:\n  ${problems.join('\n  ')}`);
-  const line = `${idOf(hex)}#${anchor} ${stance} "${quote}" — ${changed}${instead ? ` (instead: ${instead})` : ''}`;
-  return { line, id: idOf(hex), anchor, stance, quote, changed, instead: instead || null };
+  const line = `${idOf(hex)}#${anchor} ${stance} "${quote}" — ${changed}${instead ? ` (instead: ${instead})` : ''} [${status}]`;
+  return { line, id: idOf(hex), anchor, stance, quote, changed, instead: instead || null, status };
+}
+
+/** Citations recorded in a log, oldest first. */
+export async function readCitations(path) {
+  let raw;
+  try {
+    raw = await readFile(path, 'utf8');
+  } catch (err) {
+    if (err.code === 'ENOENT') return [];
+    throw err;
+  }
+  return raw.split('\n').filter((l) => l.trim()).flatMap((l) => {
+    try {
+      return [JSON.parse(l)];
+    } catch {
+      return [];
+    }
+  });
 }
 
 export function citationLogPath(env = process.env, cwd = process.cwd()) {

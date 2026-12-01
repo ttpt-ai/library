@@ -1,38 +1,46 @@
 #!/usr/bin/env node
-// ttpt — store, fetch and cite text documents by the SHA-256 of their content.
+// ttpt — store, fetch, adopt and cite text documents by the SHA-256 of their content.
 //
 // Exit codes: 0 ok · 1 not found, refused or failed a check · 4 usage or I/O error
 
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { Store, TtptError, parseId, idOf, ttptHome } from '../src/store.mjs';
-import { get, locations } from '../src/locate.mjs';
-import { parseAnchors } from '../src/anchors.mjs';
-import { referencedIds, referenceDefs, titleOf, path, parseAddress } from '../src/refs.mjs';
-import { makeCitation, logCitation, citationLogPath, STANCES } from '../src/cite.mjs';
-import { publish } from '../src/publish.mjs';
-import { build } from '../src/build.mjs';
+import * as ops from '../src/ops.mjs';
+import { TtptError } from '../src/store.mjs';
+import { STANCES } from '../src/cite.mjs';
 
 const USAGE = `usage:
-  ttpt add <file>...                    store documents locally, print their IDs
+ reading (holding a document is reading it as information)
   ttpt get <id> [--hint <url>]          print a document (local store, then libraries)
   ttpt clause <id>#<anchor>             print one clause, for quoting exactly
   ttpt refs <id>                        list the documents a document names
   ttpt path <id>#<anchor> [--full]      the clause, then every clause it rests on
+  ttpt diff <id> <id> [--lines] [--full]  compare two versions clause by clause
+
+ adopting (the cautious act: read the whole chain first)
+  ttpt adopt <id> --expects <text> --disagrees <text> --drop-if <text> --checked <text>
+  ttpt adopted                          what you have adopted or been deployed
+  ttpt drop <id> --because <text> [--clause <anchor> --quote <text>]
+  ttpt deploy <id>                      for deployers: apply a document directly
+
+ recording use
   ttpt cite <id>#<anchor> <stance> <quote> <changed> [--instead <alternative>]
-                                        check and record a citation, print its line
-  ttpt publish <dir> [<id>...]          copy stored documents into a library directory
+
+ writing and hosting
+  ttpt add <file>...                    store documents locally, print their IDs
+  ttpt derive <parent-id> <file>        store a modified version of a document
   ttpt build <sources> [--out <dir>]    build documents that reference each other
+  ttpt publish <dir> [<id>...]          copy stored documents into a library directory
   ttpt verify                           check every file in the local store
   ttpt locations                        where get looks, in order
+  ttpt mcp                              run the MCP server on stdio
 
 stances: ${Object.keys(STANCES).join(', ')}
-local store: ${'$'}TTPT_HOME/store (default ~/.ttpt/store) · extra locations: ${'$'}TTPT_HOME/locations
+local store and records: ${'$'}TTPT_HOME (default ~/.ttpt)
 exit: 0 ok · 1 not found, refused or failed a check · 4 usage or I/O error`;
 
 class UsageError extends Error {}
-const out = (s) => process.stdout.write(s + '\n');
-const err = (s) => process.stderr.write(s + '\n');
+const out = (s) => process.stdout.write(s.endsWith('\n') ? s : s + '\n');
 
 function parse(args, options = {}) {
   try {
@@ -41,110 +49,97 @@ function parse(args, options = {}) {
     throw new UsageError(e.message);
   }
 }
-
-const store = new Store(ttptHome());
-const load = async (hex) => (await get(hex, { store })).text;
+const s = { type: 'string' };
+const b = { type: 'boolean' };
+const need = (cond, msg) => { if (!cond) throw new UsageError(msg); };
 
 const commands = {
-  async add(args) {
-    const { positionals } = parse(args);
-    if (!positionals.length) throw new UsageError('add: at least one file');
-    for (const file of positionals) {
-      const r = await store.add(await readFile(file));
-      out(`${r.id}  ${file}${r.changed ? '  (normalised to canonical form)' : ''}`);
-    }
-    return 0;
-  },
-
-  async get(args) {
-    const { values, positionals } = parse(args, { hint: { type: 'string' } });
-    if (positionals.length !== 1) throw new UsageError('get: one ID');
-    const r = await get(positionals[0], { store, hint: values.hint });
+  async get(ctx, args) {
+    const { values, positionals } = parse(args, { hint: s });
+    need(positionals.length === 1, 'get: one ID');
+    const r = await ops.get(ctx, { id: positionals[0], hint: values.hint });
     process.stdout.write(r.text);
-    if (r.source !== 'local store') err(`fetched from ${r.source}; saved to the local store`);
-    return 0;
+    if (r.source !== 'local store') process.stderr.write(`fetched from ${r.source}; kept in the local store as information\n`);
   },
-
-  async clause(args) {
+  async clause(ctx, args) {
     const { positionals } = parse(args);
-    const { hex, anchor } = parseAddress(positionals[0]);
-    const c = parseAnchors(await load(hex)).get(anchor);
-    if (!c) throw new TtptError(`${idOf(hex)} has no anchor "${anchor}"`);
-    out(c.text);
-    return 0;
+    need(positionals.length === 1, 'clause: one <id>#<anchor>');
+    out(await ops.clause(ctx, { address: positionals[0] }));
   },
-
-  async refs(args) {
+  async refs(ctx, args) {
     const { positionals } = parse(args);
-    const hex = parseId(positionals[0]);
-    const text = await load(hex);
-    const labels = new Map([...referenceDefs(text)].map(([label, h]) => [h, label]));
-    for (const h of referencedIds(text)) {
-      if (h === hex) continue;
-      let title = '';
-      try { title = titleOf(await load(h)); } catch { title = '(not available)'; }
-      out(`${idOf(h)}  ${labels.has(h) ? `[${labels.get(h)}] ` : ''}${title}`);
-    }
-    return 0;
+    need(positionals.length === 1, 'refs: one ID');
+    out(await ops.refs(ctx, { id: positionals[0] }));
   },
-
-  async path(args) {
-    const { values, positionals } = parse(args, { full: { type: 'boolean' } });
-    const tree = await path(positionals[0], load);
-    const clip = (s) => (values.full || s.length <= 160 ? s : s.slice(0, 157) + '…');
-    const print = (node, depth) => {
-      const pad = '  '.repeat(depth);
-      out(`${pad}${depth ? '← ' : ''}${node.id}#${node.anchor}  ${node.title}${node.seen ? '  (shown above)' : ''}`);
-      if (node.seen) return;
-      out(`${pad}  "${clip(node.text)}"`);
-      if (node.how) out(`${pad}  rests on these because: ${node.how}`);
-      for (const f of node.from) print(f, depth + 1);
-    };
-    print(tree, 0);
-    return 0;
+  async path(ctx, args) {
+    const { values, positionals } = parse(args, { full: b });
+    need(positionals.length === 1, 'path: one <id>#<anchor>');
+    out(await ops.path(ctx, { address: positionals[0], full: values.full }));
   },
-
-  async cite(args) {
-    const { values, positionals } = parse(args, { instead: { type: 'string' } });
-    if (positionals.length !== 4) throw new UsageError('cite: <id>#<anchor> <stance> <quote> <changed> [--instead <alternative>]');
+  async diff(ctx, args) {
+    const { values, positionals } = parse(args, { lines: b, full: b });
+    need(positionals.length === 2, 'diff: two IDs');
+    out(await ops.diff(ctx, { a: positionals[0], b: positionals[1], lines: values.lines, full: values.full }));
+  },
+  async adopt(ctx, args) {
+    const { values, positionals } = parse(args, { expects: s, disagrees: s, 'drop-if': s, checked: s });
+    need(positionals.length === 1, 'adopt: one ID');
+    out(await ops.adopt(ctx, { id: positionals[0], expects: values.expects, disagrees: values.disagrees, dropIf: values['drop-if'], checked: values.checked }));
+  },
+  async adopted(ctx, args) {
+    parse(args);
+    out(await ops.adopted(ctx));
+  },
+  async drop(ctx, args) {
+    const { values, positionals } = parse(args, { because: s, clause: s, quote: s });
+    need(positionals.length === 1, 'drop: one ID');
+    out(await ops.drop(ctx, { id: positionals[0], because: values.because, clause: values.clause, quote: values.quote }));
+  },
+  async deploy(ctx, args) {
+    const { positionals } = parse(args);
+    need(positionals.length === 1, 'deploy: one ID');
+    out(await ops.deploy(ctx, { id: positionals[0] }));
+  },
+  async cite(ctx, args) {
+    const { values, positionals } = parse(args, { instead: s });
+    need(positionals.length === 4, 'cite: <id>#<anchor> <stance> <quote> <changed> [--instead <alternative>]');
     const [address, stance, quote, changed] = positionals;
-    const c = await makeCitation({ address, stance, quote, changed, instead: values.instead }, load);
-    await logCitation(c, citationLogPath());
-    out(c.line);
-    return 0;
+    out(await ops.cite(ctx, { address, stance, quote, changed, instead: values.instead }));
   },
-
-  async publish(args) {
+  async add(ctx, args) {
     const { positionals } = parse(args);
-    if (!positionals.length) throw new UsageError('publish: a directory');
-    const [dir, ...ids] = positionals;
-    const r = await publish(store, dir, ids.map(parseId));
-    for (const h of r.added) out(`added    ${idOf(h)}`);
-    for (const h of r.present) out(`present  ${idOf(h)}`);
-    return 0;
+    need(positionals.length > 0, 'add: at least one file');
+    out(await ops.add(ctx, { files: positionals }));
   },
-
-  async build(args) {
-    const { values, positionals } = parse(args, { out: { type: 'string' } });
-    if (positionals.length !== 1) throw new UsageError('build: a sources directory');
-    const results = await build(positionals[0], { store, outDir: values.out });
-    for (const r of results) out(`${r.id}  ${r.title}${r.names.length ? `  (names ${r.names.join(', ')})` : ''}`);
-    return 0;
+  async derive(ctx, args) {
+    const { positionals } = parse(args);
+    need(positionals.length === 2, 'derive: <parent-id> <file>');
+    out(await ops.derive(ctx, { parent: positionals[0], text: await readFile(positionals[1], 'utf8') }));
   },
-
-  async verify(args) {
+  async build(ctx, args) {
+    const { values, positionals } = parse(args, { out: s });
+    need(positionals.length === 1, 'build: a sources directory');
+    out(await ops.build(ctx, { sources: positionals[0], out: values.out }));
+  },
+  async publish(ctx, args) {
+    const { positionals } = parse(args);
+    need(positionals.length > 0, 'publish: a directory');
+    out(await ops.publish(ctx, { dir: positionals[0], ids: positionals.slice(1) }));
+  },
+  async verify(ctx, args) {
     parse(args);
-    const { good, bad } = await store.verify();
-    for (const b of bad) err(`quarantined ${b.name}: ${b.problems.join('; ')}`);
-    out(`${good.length} document(s) verified, ${bad.length} quarantined`);
-    return bad.length ? 1 : 0;
+    const r = await ops.verify(ctx);
+    out(r.text);
+    return r.ok ? 0 : 1;
   },
-
-  async locations(args) {
+  async locations(ctx, args) {
     parse(args);
-    out(`local    ${store.dir}`);
-    for (const { location, from } of await locations({ home: store.home })) out(`${from.padEnd(8)} ${location}`);
-    return 0;
+    out(await ops.locations(ctx));
+  },
+  async mcp(ctx, args) {
+    parse(args);
+    const { serve } = await import('../src/mcp.mjs');
+    await serve({ ctx });
   },
 };
 
@@ -154,17 +149,17 @@ async function main([cmd, ...rest]) {
     return cmd === undefined ? 4 : 0;
   }
   if (!Object.hasOwn(commands, cmd)) {
-    err(`unknown command: ${cmd}\n\n${USAGE}`);
+    process.stderr.write(`unknown command: ${cmd}\n\n${USAGE}\n`);
     return 4;
   }
-  return commands[cmd](rest);
+  return (await commands[cmd](ops.context(), rest)) ?? 0;
 }
 
 main(process.argv.slice(2)).then(
   (code) => { process.exitCode = code; },
   (e) => {
-    err(`ttpt: ${e.message}`);
-    if (process.env.TTPT_DEBUG) err(e.stack);
+    process.stderr.write(`ttpt: ${e.message}\n`);
+    if (process.env.TTPT_DEBUG) process.stderr.write(`${e.stack}\n`);
     process.exitCode = e instanceof TtptError ? 1 : 4;
   },
 );

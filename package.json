@@ -9,11 +9,15 @@
     "preflight": "preflight/bin/preflight.mjs"
   },
   "exports": {
+    "./adopt": "./src/adopt.mjs",
     "./anchors": "./src/anchors.mjs",
     "./build": "./src/build.mjs",
     "./cite": "./src/cite.mjs",
+    "./derive": "./src/derive.mjs",
     "./digest": "./src/digest.mjs",
     "./locate": "./src/locate.mjs",
+    "./mcp": "./src/mcp.mjs",
+    "./ops": "./src/ops.mjs",
     "./publish": "./src/publish.mjs",
     "./refs": "./src/refs.mjs",
     "./store": "./src/store.mjs",
