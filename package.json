@@ -1,12 +1,17 @@
 {
-  "name": "ttpt",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@ttpt-ai/ttpt",
+  "version": "0.1.0",
   "description": "Store, fetch and cite text documents by the SHA-256 of their content.",
+  "keywords": ["content-addressed", "sha256", "documents", "citation", "mcp"],
+  "homepage": "https://library.ttpt.ai/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ttpt-ai/library.git"
+  },
+  "bugs": "https://github.com/ttpt-ai/library/issues",
   "type": "module",
   "bin": {
-    "ttpt": "bin/ttpt.mjs",
-    "preflight": "preflight/bin/preflight.mjs"
+    "ttpt": "bin/ttpt.mjs"
   },
   "exports": {
     "./adopt": "./src/adopt.mjs",
@@ -20,19 +25,11 @@
     "./ops": "./src/ops.mjs",
     "./publish": "./src/publish.mjs",
     "./refs": "./src/refs.mjs",
-    "./store": "./src/store.mjs",
-    "./preflight/check": "./preflight/src/check.mjs",
-    "./preflight/churn": "./preflight/src/churn.mjs",
-    "./preflight/config": "./preflight/src/config.mjs",
-    "./preflight/drift": "./preflight/src/drift.mjs",
-    "./preflight/log": "./preflight/src/log.mjs",
-    "./preflight/validate": "./preflight/src/validate.mjs"
+    "./store": "./src/store.mjs"
   },
   "files": [
     "bin/",
-    "src/",
-    "preflight/bin/",
-    "preflight/src/"
+    "src/"
   ],
   "scripts": {
     "test": "node --test \"test/*.test.mjs\" \"preflight/test/*.test.mjs\"",
@@ -40,6 +37,9 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "license": "MIT"
 }
