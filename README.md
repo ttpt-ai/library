@@ -47,3 +47,9 @@ Stored files hold the canonical bytes, so plain `sha256sum` verifies them. An in
 | `site/` | The page at library.ttpt.ai |
 
 Requires Node 20 or later. `npm test` runs the tests.
+
+## License
+
+The code is under the MIT License ([LICENSE](LICENSE)).
+
+The documents in `store/` are dedicated to the public domain under CC0 1.0 ([LICENSE-documents](LICENSE-documents)), so anyone may copy, re-host, quote or adapt them without conditions. By submitting a document to `store/`, you dedicate it under CC0 1.0 and confirm you have the right to do so.
