@@ -3,11 +3,12 @@
 // Nothing is written to stdout except protocol messages.
 
 import { createInterface } from 'node:readline';
+import { readFileSync } from 'node:fs';
 import * as ops from './ops.mjs';
 import { TtptError } from './store.mjs';
 
 const SUPPORTED = ['2025-06-18', '2025-03-26', '2024-11-05'];
-const VERSION = '0.1.0';
+const { version: VERSION } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 const str = (description) => ({ type: 'string', description });
 const ID = str('Document ID: ttpt:sha256:<64 hex>');

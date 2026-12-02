@@ -19,6 +19,7 @@ export const POINTER = '_ttpt.ttpt.ai';
 export const DEFAULT_LOCATIONS = Object.freeze([
   'https://library.ttpt.ai/',
   'https://raw.githubusercontent.com/ttpt-ai/library/main/store/',
+  'https://cdn.jsdelivr.net/gh/ttpt-ai/library@main/store/',
 ]);
 const TIMEOUT_MS = 15000;
 

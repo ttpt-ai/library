@@ -8,6 +8,7 @@ A document's ID is `ttpt:sha256:<hex>`. It is served at:
 
 - `https://library.ttpt.ai/<hex>.md`
 - `https://raw.githubusercontent.com/ttpt-ai/library/main/store/<hex>.md`
+- `https://cdn.jsdelivr.net/gh/ttpt-ai/library@main/store/<hex>.md` (a cached mirror)
 
 Any copy, from these locations or anywhere else, is the document if its SHA-256 matches:
 

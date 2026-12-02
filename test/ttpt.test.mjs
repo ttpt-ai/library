@@ -76,6 +76,7 @@ test('locations: hint, config, dns, defaults, in order, without duplicates', asy
     'config https://a/',
     'dns https://library.ttpt.ai/',
     'default https://raw.githubusercontent.com/ttpt-ai/library/main/store/',
+    'default https://cdn.jsdelivr.net/gh/ttpt-ai/library@main/store/',
   ]);
 });
 

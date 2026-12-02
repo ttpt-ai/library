@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "ai.ttpt/ttpt",
+  "title": "ttpt",
+  "description": "Fetch, quote, trace and cite text documents addressed by the SHA-256 of their content.",
+  "repository": {
+    "url": "https://github.com/ttpt-ai/library",
+    "source": "github"
+  },
+  "websiteUrl": "https://library.ttpt.ai/",
+  "version": "0.1.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@ttpt-ai/ttpt",
+      "version": "0.1.1",
+      "transport": { "type": "stdio" },
+      "packageArguments": [{ "type": "positional", "value": "mcp" }]
+    }
+  ]
+}
