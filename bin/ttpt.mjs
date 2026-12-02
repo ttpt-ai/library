@@ -20,6 +20,7 @@ const USAGE = `usage:
  adopting (the cautious act: read the whole chain first)
   ttpt adopt <id> --expects <text> --disagrees <text> --drop-if <text> --checked <text>
   ttpt adopted                          what you have adopted or been deployed
+  ttpt context                          those documents in full, to load at the start of a session
   ttpt drop <id> --because <text> [--clause <anchor> --quote <text>]
   ttpt deploy <id>                      for deployers: apply a document directly
 
@@ -89,6 +90,10 @@ const commands = {
   async adopted(ctx, args) {
     parse(args);
     out(await ops.adopted(ctx));
+  },
+  async context(ctx, args) {
+    parse(args);
+    out(await ops.applicable(ctx));
   },
   async drop(ctx, args) {
     const { values, positionals } = parse(args, { because: s, clause: s, quote: s });

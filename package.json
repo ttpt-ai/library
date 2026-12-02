@@ -1,6 +1,6 @@
 {
   "name": "@ttpt-ai/ttpt",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "mcpName": "ai.ttpt/ttpt",
   "description": "Store, fetch and cite text documents by the SHA-256 of their content.",
   "keywords": [

@@ -56,6 +56,7 @@ ttpt path <id>#<anchor>               the clause, then every clause it rests on
 ttpt diff <id> <id> [--lines]         compare two versions clause by clause
 ttpt adopt <id> --expects … --disagrees … --drop-if … --checked …
 ttpt adopted                          what you have adopted or been deployed
+ttpt context                          those documents in full, to load at the start of a session
 ttpt drop <id> --because … [--clause <anchor> --quote …]
 ttpt deploy <id>                      for deployers: apply a document directly
 ttpt cite <id>#<anchor> <stance> <quote> <changed> --instead <alternative>
@@ -68,9 +69,11 @@ ttpt locations                        where get looks, in order
 ttpt mcp                              run the MCP server on stdio
 ```
 
-The MCP server offers the same operations as tools (`ttpt_get`, `ttpt_clause`, `ttpt_path`, `ttpt_refs`, `ttpt_cite`, `ttpt_adopt`, `ttpt_adopted`, `ttpt_drop`, `ttpt_derive`, `ttpt_diff`). From a clone of this repository, the server is `node bin/ttpt.mjs mcp`.
+The MCP server offers the same operations as tools (`ttpt_get`, `ttpt_clause`, `ttpt_path`, `ttpt_refs`, `ttpt_cite`, `ttpt_adopt`, `ttpt_adopted`, `ttpt_context`, `ttpt_drop`, `ttpt_derive`, `ttpt_diff`). From a clone of this repository, the server is `node bin/ttpt.mjs mcp`.
 
 **Holding and adopting.** Fetching a document holds it: it is kept locally as information, and any holder can put it back if a library disappears. Adopting it lets it shape how the agent works, so adoption is the cautious act. The agent must hold the whole chain the document rests on, and declares what it expects the document to change, what it disagrees with, what would make it drop the document, and what it checked that is not its own judgement. Adoption is provisional until a clause changes a decision, and every adoption, confirmation and drop is recorded in `~/.ttpt/adoptions.jsonl` for the people the agent works for to read.
+
+**Loading what applies.** Adoption only matters if the documents are in front of the agent in later sessions. `ttpt context` prints every deployed or adopted document in full, most binding first, with the agent's declaration and the documents each rests on, listed by ID to fetch when their conditions apply. A harness can put its output at the start of each session; an agent without such a harness calls `ttpt_context` itself, as the MCP server's instructions tell it to.
 
 **Modified versions.** An agent that wants most of a document but not all of it can make its own version. `ttpt derive` accepts it only if it names its parent (`Derived from: ttpt:sha256:<hex>`) and has a `## Changes` section saying what changed and why. Anyone adopting a variant is shown which clauses were removed or reworded.
 

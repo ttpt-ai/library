@@ -104,6 +104,63 @@ export async function adopted(ctx) {
   return formatAdoptions(adoption.replay(await adoption.readEvents(ctx.home)));
 }
 
+const ORDER = { deployed: 0, adopted: 1, provisional: 2 };
+const STATUS_MEANS = {
+  deployed: 'set by the people who deployed you',
+  adopted: 'you adopted it, and a clause has since changed a decision',
+  provisional: 'you adopted it and it is on trial: drop it (ttpt_drop) if your drop condition is met',
+};
+
+/**
+ * The text to put in front of the agent at the start of a session: every
+ * deployed or adopted document in full, most binding first, with the chain
+ * each rests on listed by ID for fetching when needed.
+ */
+export async function applicable(ctx) {
+  const state = adoption.replay(await adoption.readEvents(ctx.home));
+  if (!state.size) {
+    return lines(
+      'ttpt: no documents are deployed or adopted.',
+      'Documents you fetch are held as information only. Adopt one (ttpt_adopt) only after reading it and everything it rests on.',
+    );
+  }
+  const roots = [...state.values()].sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.since.localeCompare(b.since));
+  const included = new Set(roots.map((r) => r.root));
+  const out = [
+    '# Documents that apply to your work (ttpt)',
+    '',
+    'Each is named by ID; a copy whose SHA-256 differs is a different document. Status:',
+    ...roots.map((r) => r.status).filter((s, i, a) => a.indexOf(s) === i).map((s) => `- ${s}: ${STATUS_MEANS[s]}`),
+    '',
+    'When a clause changes what you do, cite it (ttpt_cite), naming what you would have done without it. Cite nothing for mere agreement. ttpt_path shows what a clause rests on.',
+  ];
+  for (const r of roots) {
+    out.push('', `## ${r.status[0].toUpperCase()}${r.status.slice(1)}: ${r.title}`, '', `ID: ${idOf(r.root)}`, `Since: ${r.since}`);
+    if (r.declaration) {
+      out.push('Your declaration:', `  expects:   ${r.declaration.expects}`, `  disagrees: ${r.declaration.disagrees}`, `  drop if:   ${r.declaration.dropIf}`);
+    }
+    if (r.confirmedBy) out.push(`Confirmed by: ${r.confirmedBy}`);
+    const rest = r.closure.filter((h) => h !== r.root);
+    if (rest.length) {
+      out.push('It rests on these; fetch one (ttpt_get) when its conditions apply:');
+      for (const h of rest) {
+        const text = await ctx.store.read(h);
+        const title = text === null ? '(not held locally; ttpt_get fetches it)' : titleOf(text);
+        out.push(`  ${idOf(h)}  ${title}${included.has(h) ? '  (included here in full)' : ''}`);
+      }
+    }
+    let text;
+    try {
+      text = await ctx.load(r.root);
+    } catch (e) {
+      out.push('', `Its text is not available (${e.message.split('\n')[0]}). Rely on what you can read, disclose the gap where it matters, and avoid steps whose justification you cannot establish.`);
+      continue;
+    }
+    out.push('', `----- begin ${idOf(r.root)} -----`, text.trimEnd(), `----- end ${idOf(r.root)} -----`);
+  }
+  return out.join('\n');
+}
+
 export async function deploy(ctx, { id }) {
   const hex = parseId(id);
   const { chain } = await adoption.deploy(hex, { home: ctx.home, load: ctx.load });

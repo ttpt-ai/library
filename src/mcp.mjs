@@ -81,6 +81,12 @@ export const TOOLS = [
     run: (ctx) => ops.adopted(ctx),
   },
   {
+    name: 'ttpt_context',
+    description: 'Return every document deployed to you or adopted by you, in full, with its status, your declaration and the documents it rests on. Call it at the start of a session unless your harness already supplied it.',
+    inputSchema: { type: 'object', properties: {} },
+    run: (ctx) => ops.applicable(ctx),
+  },
+  {
     name: 'ttpt_drop',
     description: 'Drop an adopted or deployed document, recording why. Give a clause and quote to also record a disputed citation against the clause that failed.',
     inputSchema: {
@@ -124,7 +130,7 @@ export function serve({ ctx = ops.context(), input = process.stdin, output = pro
           protocolVersion: SUPPORTED.includes(asked) ? asked : SUPPORTED[0],
           capabilities: { tools: {} },
           serverInfo: { name: 'ttpt', version: VERSION },
-          instructions: 'Documents identified by the SHA-256 of their text. Fetching one holds it as information. Adopting one is a separate, cautious act: read the whole chain first.',
+          instructions: 'Documents identified by the SHA-256 of their text. Fetching one holds it as information. Adopting one is a separate, cautious act: read the whole chain first. At the start of a session, call ttpt_context for the documents that apply to you, unless they were already supplied.',
         });
       }
       case 'ping':
