@@ -13,6 +13,7 @@ import { build as buildSources } from './build.mjs';
 import * as adoption from './adopt.mjs';
 import { lineageOf, checkDerived, clauseDiff, lineDiff } from './derive.mjs';
 import { formatPath, formatClauseDiff, formatLineDiff, formatAdoptions } from './format.mjs';
+import { findLookalikes, describeLookalike } from './lookalike.mjs';
 
 export function context({ env = process.env, cwd = process.cwd(), home = ttptHome(env), resolveTxt, fetchImpl } = {}) {
   const store = new Store(home);
@@ -72,6 +73,26 @@ export async function cite(ctx, { address, stance, quote, changed, instead }) {
   return lines(c.line, confirmed.map((r) => `This confirms your provisional adoption of ${r.title}.`));
 }
 
+/**
+ * Documents in the local store that the given one could be mistaken for:
+ * the same title, or mostly the same text, with no declared lineage between
+ * them. Returns lines to show, or null.
+ */
+async function lookalikeWarning(ctx, hex, text) {
+  const held = new Map();
+  for (const h of await ctx.store.list()) {
+    const t = await ctx.store.read(h);
+    if (t !== null) held.set(h, t);
+  }
+  const found = findLookalikes(hex, text, held);
+  if (!found.length) return null;
+  return [
+    'Lookalike warning: you also hold documents this one could be mistaken for, and it does not declare itself a version of them:',
+    ...found.map((l) => `  ${describeLookalike(l)}`),
+    'Check that this is the one you meant (ttpt_diff compares them). If it is not, drop it (ttpt_drop).',
+  ];
+}
+
 export async function adopt(ctx, { id, expects, disagrees, dropIf, checked }) {
   const hex = parseId(id);
   const { chain } = await adoption.adopt(hex, { expects, disagrees, dropIf, checked }, { home: ctx.home, load: ctx.load });
@@ -91,6 +112,7 @@ export async function adopt(ctx, { id, expects, disagrees, dropIf, checked }) {
     `The chain it rests on, all held locally (${chain.length}):`,
     chain.map((c) => `  ${c.id}  ${c.title}`),
     lineage,
+    await lookalikeWarning(ctx, hex, text),
     disputes.length
       ? ['Disputes in your citation log:', disputes.map((d) => `  ${d.line}`)]
       : 'No disputes in your citation log.',
@@ -164,7 +186,11 @@ export async function applicable(ctx) {
 export async function deploy(ctx, { id }) {
   const hex = parseId(id);
   const { chain } = await adoption.deploy(hex, { home: ctx.home, load: ctx.load });
-  return lines(`Deployed: ${chain[0].title} and the ${chain.length - 1} document(s) it names.`, chain.map((c) => `  ${c.id}  ${c.title}`));
+  return lines(
+    `Deployed: ${chain[0].title} and the ${chain.length - 1} document(s) it names.`,
+    chain.map((c) => `  ${c.id}  ${c.title}`),
+    await lookalikeWarning(ctx, hex, await ctx.load(hex)),
+  );
 }
 
 export async function drop(ctx, { id, because, clause: anchor, quote }) {

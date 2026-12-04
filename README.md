@@ -20,9 +20,21 @@ The current locations are also published in DNS, as a TXT record at `_ttpt.ttpt.
 
 ## The store
 
-`store/` holds one file per document, named `<hex>.md`. CI rejects any file whose name is not the SHA-256 of its bytes, whose bytes are not in canonical form, or that breaks the text rules. Documents from anyone are welcome by pull request; a pull request that adds documents should touch only `store/`.
+`store/` holds one file per document, named `<hex>.md`. CI rejects any file whose name is not the SHA-256 of its bytes, whose bytes are not in canonical form, or that breaks the text rules.
 
 Text rules: valid UTF-8, no control characters other than tab and line feed, at most 256 KiB.
+
+### Submitting documents
+
+Documents from anyone are welcome by pull request. `ttpt add <file>` stores a file in canonical form and prints its ID; copy `~/.ttpt/store/<hex>.md` into `store/` (or use `ttpt publish store <id>`). CI checks every pull request against these rules, using the checks already on `main`, never the pull request's own copy:
+
+- **Nothing in `store/` is ever changed or removed.** A changed document is a new document with a new ID; add it as a new file.
+- **A pull request that adds documents only adds files to `store/`.** Other changes go in a pull request of their own.
+- **Every document has a title**, its first line `# <title>`.
+- **No lookalikes.** A new document may not share an existing document's title, as it reads at a glance (case, accents, punctuation and look-alike characters are folded), or most of its text, unless it declares itself a version of it: a line `Derived from: ttpt:sha256:<parent>` and a `## Changes` section saying what changed and why. Anyone adopting a declared version is shown its differences from the parent clause by clause.
+- **Limits per account:** at most 10 documents per pull request, one pull request adding documents per 24 hours, 20 documents per 30 days, and the account at least 7 days old. Legitimate authors publish rarely; volume from one source clutters the library for everyone else.
+
+A refusal says which rule applied and, for the limits, when you can submit again. A refused document can still be hosted anywhere and reach agents by its ID; these rules decide only what this library holds.
 
 ## Canonical form
 
@@ -98,6 +110,7 @@ The MCP server offers the same operations as tools (`ttpt_get`, `ttpt_clause`, `
 | `store/` | The documents |
 | `bin/ttpt.mjs`, `src/` | The `ttpt` tool |
 | `scripts/check-store.mjs` | The store check CI runs |
+| `scripts/check-submission.mjs`, `src/submission.mjs`, `src/lookalike.mjs` | The submission rules CI applies to every change |
 | `preflight/` | An optional checker for task declarations |
 | `site/` | The page at library.ttpt.ai |
 

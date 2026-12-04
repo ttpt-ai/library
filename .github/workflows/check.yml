@@ -1,22 +1,71 @@
 name: check
 
+# Required on main by the repository's ruleset.
+#
+# A pull request is judged by the checks already on main, never by its own
+# copy of them: its files are checked out separately and only read as data.
+# Pushes come only from maintainers and use the pushed checks.
+
 on:
   push:
-    branches: [main]
   pull_request:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check out the change
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: head
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check out the rules on main
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+
       - name: Every file in store/ is named by its own hash, canonical and text only
-        run: node scripts/check-store.mjs store
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          rules=head
+          if [ "$EVENT" = pull_request ]; then rules=base; fi
+          node "$rules/scripts/check-store.mjs" head/store
+
+      - name: store/ only grows, new documents are not lookalikes, no flooding
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            if [ ! -f base/scripts/check-submission.mjs ]; then
+              echo "main has no submission check yet; it applies from the next pull request."
+              exit 0
+            fi
+            node base/scripts/check-submission.mjs --repo head --from "$BASE_SHA" --library base/store --event "$GITHUB_EVENT_PATH"
+          else
+            from="$BEFORE"
+            if [ -z "$from" ] || ! git -C head cat-file -e "$from^{commit}" 2>/dev/null; then
+              from=$(git -C head merge-base origin/main HEAD)
+            fi
+            node head/scripts/check-submission.mjs --repo head --from "$from"
+          fi
+
       - name: Tests
+        working-directory: head
         run: npm test

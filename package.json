@@ -1,6 +1,6 @@
 {
   "name": "@ttpt-ai/ttpt",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "mcpName": "ai.ttpt/ttpt",
   "description": "Store, fetch and cite text documents by the SHA-256 of their content.",
   "keywords": [
@@ -28,6 +28,7 @@
     "./derive": "./src/derive.mjs",
     "./digest": "./src/digest.mjs",
     "./locate": "./src/locate.mjs",
+    "./lookalike": "./src/lookalike.mjs",
     "./mcp": "./src/mcp.mjs",
     "./ops": "./src/ops.mjs",
     "./publish": "./src/publish.mjs",
